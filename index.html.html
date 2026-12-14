@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>For Zara — A Rose Coded With Love 🌹</title>
+  <meta name="description" content="A generative rose coded with love for Zara." />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background-color: #000000;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <script>
+    (function () {
+      function startRose() {
+        try {
+          const canvas = document.getElementById("scene");
+          if (!canvas) return;
+          const ctx = canvas.getContext("2d", { alpha: false });
+
+          // ============================================================
+          // 1. KONFİQURASİYA (rosa.py ilə eyni parametrlər)
+          // ============================================================
+          const VW = 1000;
+          const VH = 800;
+          const SPEED = 1.0;
+          const DENSITY = 0.85;
+          const GLOW = 1.0;
+
+          const HEAD_X = 500.0;
+          const HEAD_Y = 265.0;
+          const UNIT = 175.0;
+          const STEM_BASE_Y = 715.0;
+          const STEM_BOW = 34.0;
+          const STEM_SWAY = 5.0;
+          const TILT_CLOSED = 0.45;
+          const TILT_OPEN = 0.85;
+
+          const FINAL_MESSAGE = "I made this for you, Zara — even if it's not as beautiful as you, at least I tried.";
+
+          const WORDS = [
+            "Zara", "I love you", "my love", "my Zara", "forever",
+            "always", "my heart", "beautiful", "only you", "for Zara"
+          ];
+          const SYMBOLS = ["*", "+", "·", "♥"];
+          const STEM_SYMBOLS = ["|", "(", ")"];
+          const TOKENS = [...WORDS, ...SYMBOLS, ...STEM_SYMBOLS];
+
+          const WORD_IDS = WORDS.map((_, i) => i);
+          const LONG_IDS = WORD_IDS.filter((i) => TOKENS[i].length > 8);
+          const SHORT_IDS = WORD_IDS.filter((i) => TOKENS[i].length <= 8);
+          const SYM_IDS = SYMBOLS.map((_, i) => WORDS.length + i);
+          const STEM_IDS = STEM_SYMBOLS.map((_, i) => WORDS.length + SYMBOLS.length + i);
+          const SINGLE = TOKENS.map((t) => t.length === 1);
+
+          const COLOR_OUTER = [225, 25, 55];
+          const COLOR_MIDDLE = [245, 50, 150];
+          const COLOR_INNER = [255, 170, 205];
+          const COLOR_CENTER = [255, 205, 100];
+          const COLOR_GREEN = [35, 200, 120];
+          const COLOR_SPARK = [255, 232, 240];
+          const TEXT_COLOR = "rgb(255, 205, 220)";
+
+          const PALETTE_BASE = [COLOR_OUTER, COLOR_MIDDLE, COLOR_INNER, COLOR_CENTER, COLOR_GREEN];
+          const NPAL = PALETTE_BASE.length;
+          const PAL_OUTER = 0;
+          const PAL_MIDDLE = 1;
+          const PAL_INNER = 2;
+          const PAL_CENTER = 3;
+          const PAL_GREEN = 4;
+
+          // Zamanlama xoreoqrafiyası (saniyə)
+          const T_STEM = [0.8, 4.8];
+          const T_LEAF = [3.5, 8.0];
+          const T_SEPAL = [5.0, 9.5];
+          const T_OUTER = [6.5, 11.0];
+          const T_MIDDLE = [9.5, 14.0];
+          const T_INNER = [9.5, 14.0];
+          const T_CENTER = [13.0, 16.0];
+          const OPEN_START = 16.5;
+          const OPEN_DUR = 7.0;
+
+          const SIZES = [8, 9, 10, 11, 13, 15, 17, 19];
+          const NSZ = SIZES.length;
+          const NLV = 8;
+          const ANG_STEP = 15;
+          const ANG_ZERO = 6;
+          const NA = 13;
+
+          const LAYER_A0_CLOSED = [0.70, 0.60, 0.48, 0.36, 0.26, 1.75];
+          const LAYER_A0_OPEN = [1.30, 1.05, 0.80, 0.55, 0.30, 2.45];
+          const LAYER_CURL_CLOSED = [-1.30, -1.15, -0.95, -0.75, -0.55, -0.25];
+          const LAYER_CURL_OPEN = [0.50, 0.40, 0.25, 0.10, 0.00, 0.45];
+          const LAYER_LEN = [1.00, 0.86, 0.70, 0.54, 0.40, 0.46];
+          const LAYER_W = [0.66, 0.54, 0.44, 0.35, 0.27, 0.13];
+          const LAYER_R0 = [0.30, 0.24, 0.18, 0.13, 0.08, 0.16];
+          const LAYER_R0_CLOSED = [0.20, 0.16, 0.12, 0.09, 0.06, 0.12];
+          const LAYER_Z0 = [0.0, 0.0, 0.0, 0.0, 0.0, -0.08];
+          const LAYER_DELAY = [0.0, 1.5, 3.0, 4.5, 6.0, 0.0];
+          const LAYER_COUNT = [5, 5, 4, 4, 3, 5];
+          const LAYER_PHASE = [0.0, 0.63, 0.30, 1.05, 0.50, 0.31];
+          const LAYER_GRID = [[15, 10], [12, 9], [10, 8], [8, 7], [7, 5], [6, 4]];
+          const LAYER_EDGE = [26, 24, 20, 16, 12, 8];
+          const LAYER_PAL = [PAL_OUTER, PAL_MIDDLE, PAL_MIDDLE, PAL_INNER, PAL_INNER, PAL_GREEN];
+
+          const TOTAL_OPEN = OPEN_DUR + Math.max(...LAYER_DELAY);
+          const T_TEXT = OPEN_START + 3.2;
+          const LOOP_TOTAL = T_TEXT + 12.0;
+
+          const LEAVES = [
+            [0.20, -1, 0.05, 0.30],
+            [0.30, +1, 0.95, 0.20],
+            [0.43, -1, 0.80, 0.40],
+            [0.52, +1, 0.78, 0.36]
+          ];
+
+          const STEM = 0;
+          const LEAF = 1;
+          const PETAL = 2;
+          const CENTER = 3;
+          const GOLDEN = Math.PI * (3.0 - Math.sqrt(5.0));
+
+          // ============================================================
+          // 2. RİYAZİ FUNKSİYALAR VƏ PRNG
+          // ============================================================
+          function mulberry32(a) {
+            return function () {
+              let t = (a += 0x6D2B79F5);
+              t = Math.imul(t ^ (t >>> 15), t | 1);
+              t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+              return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+          }
+
+          class RNG {
+            constructor(seed = 7) {
+              this.next = mulberry32(seed);
+            }
+            random() {
+              return this.next();
+            }
+            uniform(a, b) {
+              return a + (b - a) * this.next();
+            }
+            normal(mean = 0, std = 1) {
+              let u = 0;
+              let v = 0;
+              while (u === 0) u = this.next();
+              while (v === 0) v = this.next();
+              return mean + std * Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+            }
+            choice(arr) {
+              return arr[Math.floor(this.next() * arr.length)];
+            }
+            randrange(n) {
+              return Math.floor(this.next() * n);
+            }
+          }
+
+          function clamp(x, a, b) {
+            return x < a ? a : x > b ? b : x;
+          }
+
+          function smoothstep(x) {
+            x = clamp(x, 0.0, 1.0);
+            return x * x * (3.0 - 2.0 * x);
+          }
+
+          function smootherstep(x) {
+            x = clamp(x, 0.0, 1.0);
+            return x * x * x * (x * (x * 6.0 - 15.0) + 10.0);
+          }
+
+          function widthProfile(u) {
+            u = clamp(u, 1e-4, 1.0);
+            return 1.2 * Math.pow(Math.sin(Math.PI * u), 0.45) * (0.55 + 0.45 * u);
+          }
+
+          function petalEval(u, v, a0, c, L, W, r0, z0, phi, ok, ph, T, ov, ct, st, cx, cy) {
+            const cSafe = Math.abs(c) < 1e-3 ? 1e-3 : c;
+            const a = a0 + c * u;
+            const s = (L / cSafe) * (Math.cos(a0) - Math.cos(a));
+            const z = (L / cSafe) * (Math.sin(a) - Math.sin(a0)) + z0;
+            const w = W * widthProfile(u);
+            const R = s + r0;
+            const ang = phi + ok * clamp(v / Math.max(w, 0.14), -1.3, 1.3);
+            const zMod =
+              z +
+              0.10 * ok * u * v * v +
+              0.03 * ov * u * u * Math.sin(4.0 * v + 6.0 * u - 1.7 * T + ph);
+            const xw = R * Math.cos(ang);
+            const yw = R * Math.sin(ang);
+            const sx = cx + xw * UNIT;
+            const sy = cy - (zMod * ct - yw * st) * UNIT;
+            const dep = yw * ct + zMod * st;
+            return [sx, sy, dep];
+          }
+
+          // ============================================================
+          // 3. RƏNG PALİTRASI VƏ SPRAİT KEŞİ (2x Supersampling)
+          // ============================================================
+          function makeRamp(base) {
+            const ramp = [];
+            for (let i = 0; i < NLV; i++) {
+              const t = i / (NLV - 1);
+              if (t <= 0.72) {
+                const k = 0.16 + 0.84 * (t / 0.72);
+                ramp.push(base.map((ch) => Math.round(ch * k)));
+              } else {
+                const m = (t - 0.72) / 0.28;
+                ramp.push(base.map((ch, idx) => Math.round(ch + (COLOR_SPARK[idx] - ch) * m)));
+              }
+            }
+            return ramp;
+          }
+
+          const RAMPS = PALETTE_BASE.map(makeRamp);
+          const SPRITE_CACHE = new Map();
+          const SPRITE_SS = 2; // Yüksək kəskinlik üçün 2x daxili ölçü
+
+          function getSprite(tok, sz, pal, lv, ab) {
+            const key = (((tok * NSZ + sz) * NPAL + pal) * NLV + lv) * NA + ab;
+            let spr = SPRITE_CACHE.get(key);
+            if (spr) return spr;
+
+            const text = TOKENS[tok];
+            const px = SIZES[sz] * SPRITE_SS;
+            const [r, g, b] = RAMPS[pal][lv];
+            const deg = (ab - ANG_ZERO) * ANG_STEP;
+            const rad = (deg * Math.PI) / 180;
+
+            const off = document.createElement("canvas");
+            const octx = off.getContext("2d");
+            const fontStr = `${px}px "DejaVu Sans Mono", Consolas, Menlo, "Courier New", monospace`;
+            octx.font = fontStr;
+            const m = octx.measureText(text);
+            const tw = Math.ceil(m.width) + 4 * SPRITE_SS;
+            const th = Math.ceil(px * 1.35) + 4 * SPRITE_SS;
+
+            const cos = Math.abs(Math.cos(rad));
+            const sin = Math.abs(Math.sin(rad));
+            const cw = Math.max(4, Math.ceil(tw * cos + th * sin) + 2);
+            const ch = Math.max(4, Math.ceil(tw * sin + th * cos) + 2);
+            off.width = cw;
+            off.height = ch;
+
+            octx.save();
+            octx.translate(cw * 0.5, ch * 0.5);
+            octx.rotate(rad);
+            octx.font = fontStr;
+            octx.textAlign = "center";
+            octx.textBaseline = "middle";
+            octx.fillStyle = `rgb(${r},${g},${b})`;
+            octx.fillText(text, 0, 0);
+            octx.restore();
+
+            SPRITE_CACHE.set(key, off);
+            return off;
+          }
+
+          // ============================================================
+          // 4. HİSSƏCİK SEÇİMİ VƏ DÜNYA QURULUŞU
+          // ============================================================
+          function pickPetalToken(rng, size) {
+            const r = rng.random();
+            if (size >= 5 && r < 0.40) return rng.choice(WORD_IDS);
+            if (size >= 3 && r < 0.55) return rng.choice(SHORT_IDS);
+            if (size >= 2 && r < 0.20) return rng.choice(SHORT_IDS);
+            return rng.choice([...SYM_IDS, ...SYM_IDS.slice(0, 3)]);
+          }
+
+          function pickSmallToken(rng, size) {
+            const r = rng.random();
+            if (size >= 3 && r < 0.35 && SHORT_IDS.length) return rng.choice(SHORT_IDS);
+            return rng.choice(SYM_IDS);
+          }
+
+          function pickStemToken(rng, size) {
+            const r = rng.random();
+            const zaraIdx = TOKENS.indexOf("Zara");
+            if (size >= 1 && r < 0.14) return zaraIdx >= 0 ? zaraIdx : rng.choice(SHORT_IDS);
+            if (r < 0.62) return rng.choice(STEM_IDS);
+            return rng.choice(SYM_IDS.slice(0, 3));
+          }
+
+          class RoseWorld {
+            constructor() {
+              this.sparkles = [];
+              this.sparkAcc = 0;
+              this.build(7);
+            }
+
+            build(seed = 7) {
+              const rng = new RNG(seed);
+              const sd = Math.sqrt(DENSITY);
+              const rows = [];
+
+              // Gövdə
+              const nStem = Math.max(40, Math.round(330 * DENSITY));
+              for (let i = 0; i < nStem; i++) {
+                const h = (i + rng.random()) / nStem;
+                const edge = rng.random() < 0.45;
+                const v = edge ? rng.choice([-1, 1]) * rng.uniform(0.85, 1.0) : rng.uniform(-0.8, 0.8);
+                const size = rng.choice([0, 1, 1, 2]);
+                const lvl = (edge ? 4.2 : 2.6) + rng.random() * 0.9 + 0.5 * h;
+                const t1 = T_STEM[0] + (T_STEM[1] - T_STEM[0]) * (0.92 * h + 0.08 * rng.random());
+                rows.push([STEM, 0, h, v, pickStemToken(rng, size), size, PAL_GREEN, lvl, t1]);
+              }
+
+              // Yarpaqlar
+              for (let lid = 0; lid < LEAVES.length; lid++) {
+                const nu = Math.max(5, Math.round(13 * sd));
+                const nv = Math.max(4, Math.round(8 * sd));
+                const frac = lid / LEAVES.length;
+                const leafT1 = (u) =>
+                  T_LEAF[0] + (T_LEAF[1] - T_LEAF[0]) * Math.min(1.0, 0.75 * frac + 0.13 * u + 0.12 * rng.random());
+
+                for (let iu = 0; iu < nu; iu++) {
+                  for (let iv = 0; iv < nv; iv++) {
+                    const u = 0.06 + 0.94 * ((iu + rng.random()) / nu);
+                    const v = -0.86 + 1.72 * ((iv + rng.random()) / nv);
+                    const size = rng.choice([2, 2, 3, 3]);
+                    rows.push([
+                      LEAF, lid, u, v, pickSmallToken(rng, size), size, PAL_GREEN,
+                      3.6 + 1.8 * u + rng.random() * 0.9, leafT1(u)
+                    ]);
+                  }
+                }
+
+                const ne = Math.max(7, Math.round(16 * sd));
+                for (const sgn of [-1, 1]) {
+                  for (let j = 0; j < ne; j++) {
+                    const u = 0.08 + 0.90 * ((j + rng.random()) / ne);
+                    const size = rng.choice([2, 3, 3, 4]);
+                    rows.push([
+                      LEAF, lid, u, sgn * 0.98, pickSmallToken(rng, size), size, PAL_GREEN,
+                      5.0 + rng.random() * 1.1, leafT1(u)
+                    ]);
+                  }
+                }
+
+                const nvein = Math.max(7, Math.round(12 * sd));
+                for (let j = 0; j < nvein; j++) {
+                  const u = 0.06 + 0.90 * ((j + rng.random()) / nvein);
+                  const size = rng.choice([2, 2, 3]);
+                  rows.push([
+                    LEAF, lid, u, rng.uniform(-0.04, 0.04), pickSmallToken(rng, size), size, PAL_GREEN,
+                    5.4 + rng.random() * 1.1, leafT1(u)
+                  ]);
+                }
+              }
+
+              // Ləçəklər və kasa yarpaqları
+              const glLayer = [];
+              const glPhi = [];
+              const glPh = [];
+              const glWo = [];
+              const outerGroups = LAYER_COUNT[0] + LAYER_COUNT[1];
+              const innerGroups = LAYER_COUNT[2] + LAYER_COUNT[3] + LAYER_COUNT[4];
+              let outerRank = 0;
+              let innerRank = 0;
+
+              for (let k = 0; k < 6; k++) {
+                const nPet = LAYER_COUNT[k];
+                const gu = Math.max(1, Math.round(LAYER_GRID[k][0] * sd));
+                const gv = Math.max(1, Math.round(LAYER_GRID[k][1] * sd));
+                const ne = Math.max(1, Math.floor((LAYER_EDGE[k] * sd) / 2));
+
+                for (let i = 0; i < nPet; i++) {
+                  const g = glLayer.length;
+                  glLayer.push(k);
+                  glPhi.push(LAYER_PHASE[k] + (2 * Math.PI * i) / nPet + rng.uniform(-0.12, 0.12));
+                  glPh.push(rng.uniform(0, 2 * Math.PI));
+                  glWo.push(k * 0.28 + rng.random() * 0.25);
+
+                  let rank;
+                  if (k <= 1) {
+                    rank = outerRank / outerGroups;
+                    outerRank++;
+                  } else if (k <= 4) {
+                    rank = innerRank / innerGroups;
+                    innerRank++;
+                  } else {
+                    rank = i / nPet;
+                  }
+
+                  const launch = (u, edge) => {
+                    let ws, we, f;
+                    if (k === 5) {
+                      [ws, we] = T_SEPAL;
+                      f = 0.7 * rank + 0.3 * rng.random();
+                    } else if (k <= 1) {
+                      [ws, we] = T_OUTER;
+                      f = edge
+                        ? 0.5 * rank + 0.12 * rng.random()
+                        : 0.38 + 0.62 * (0.7 * rank + 0.3 * rng.random());
+                    } else {
+                      [ws, we] = T_INNER;
+                      f = 0.75 * rank + 0.15 * u + 0.10 * rng.random();
+                    }
+                    return ws + (we - ws) * Math.min(f, 1.0);
+                  };
+
+                  const baseSize = (edge) => {
+                    const opts = {
+                      0: [3, 4, 4, 5, 5, 6],
+                      1: [3, 4, 4, 5, 5],
+                      2: [2, 3, 3, 4, 4],
+                      3: [2, 2, 3, 3, 4],
+                      4: [1, 2, 2, 3, 3],
+                      5: [2, 2, 3, 3]
+                    }[k];
+                    const s = rng.choice(opts) + (edge ? 1 : 0);
+                    return Math.min(s, NSZ - 1);
+                  };
+
+                  const palFor = () => (k < 5 && rng.random() < 0.10 ? PAL_INNER : LAYER_PAL[k]);
+
+                  for (let iu = 0; iu < gu; iu++) {
+                    for (let iv = 0; iv < gv; iv++) {
+                      const u = 0.06 + 0.94 * ((iu + rng.random()) / gu);
+                      const v = -0.93 + 1.86 * ((iv + rng.random()) / gv);
+                      let size = baseSize(false);
+                      const tok = k < 5 ? pickPetalToken(rng, size) : pickSmallToken(rng, size);
+                      if (LONG_IDS.includes(tok)) size = Math.min(size, 3);
+                      const lvl =
+                        (0.8 + 3.4 * Math.pow(u, 1.3) + rng.random() * 0.7) *
+                        (k >= 3 ? 0.85 : 1.0);
+                      rows.push([PETAL, g, u, v, tok, size, palFor(), lvl, launch(u, false)]);
+                    }
+                  }
+
+                  for (const sgn of [-1, 1]) {
+                    for (let j = 0; j < ne; j++) {
+                      const u = 0.12 + 0.86 * ((j + rng.random()) / ne);
+                      let size = baseSize(true);
+                      const tok = k < 5 ? pickPetalToken(rng, size) : pickSmallToken(rng, size);
+                      if (LONG_IDS.includes(tok)) size = Math.min(size, 3);
+                      const lvl = 3.4 + 1.4 * u + rng.random() * 0.6;
+                      rows.push([PETAL, g, u, sgn * 0.99, tok, size, palFor(), lvl, launch(u, true)]);
+                    }
+                  }
+                }
+              }
+
+              // Mərkəz
+              const nCenter = Math.max(30, Math.round(100 * DENSITY));
+              for (let k = 0; k < nCenter; k++) {
+                const size = rng.choice([1, 2, 2, 3]);
+                const r = rng.random();
+                const pal = r < 0.70 ? PAL_CENTER : r < 0.90 ? PAL_INNER : PAL_MIDDLE;
+                const t1 = T_CENTER[0] + (T_CENTER[1] - T_CENTER[0]) * (0.85 * (k / nCenter) + 0.15 * rng.random());
+                rows.push([CENTER, 0, k, 0.0, pickSmallToken(rng, size), size, pal, 3.4 + rng.random() * 1.6, t1]);
+              }
+              this.nCenter = nCenter;
+
+              const N = rows.length;
+              this.N = N;
+              this.kind = new Int32Array(N);
+              this.grp = new Int32Array(N);
+              this.u = new Float32Array(N);
+              this.v = new Float32Array(N);
+              this.tok = new Int32Array(N);
+              this.size = new Int32Array(N);
+              this.pal = new Int32Array(N);
+              this.lvl0 = new Float32Array(N);
+              this.t1 = new Float32Array(N);
+              this.single = new Uint8Array(N);
+
+              for (let i = 0; i < N; i++) {
+                const row = rows[i];
+                this.kind[i] = row[0];
+                this.grp[i] = row[1];
+                this.u[i] = row[2];
+                this.v[i] = row[3];
+                this.tok[i] = row[4];
+                this.size[i] = row[5];
+                this.pal[i] = row[6];
+                this.lvl0[i] = row[7];
+                this.t1[i] = row[8];
+                this.single[i] = SINGLE[row[4]] ? 1 : 0;
+              }
+
+              this.glLayer = new Int32Array(glLayer);
+              this.glPhi = new Float32Array(glPhi);
+              this.glPh = new Float32Array(glPh);
+              this.glWo = new Float32Array(glWo);
+              this.coreGroup = glLayer.indexOf(4);
+
+              this.iStem = [];
+              this.iLeaf = [];
+              this.iPetal = [];
+              this.iCenter = [];
+              for (let i = 0; i < N; i++) {
+                if (this.kind[i] === STEM) this.iStem.push(i);
+                else if (this.kind[i] === LEAF) this.iLeaf.push(i);
+                else if (this.kind[i] === PETAL) this.iPetal.push(i);
+                else this.iCenter.push(i);
+              }
+
+              this.dur = new Float32Array(N);
+              this.appear = new Float32Array(N);
+              this.sx = new Float32Array(N);
+              this.sy = new Float32Array(N);
+              this.dAmp = new Float32Array(N);
+              this.dW1 = new Float32Array(N);
+              this.dW2 = new Float32Array(N);
+              this.dP1 = new Float32Array(N);
+              this.dP2 = new Float32Array(N);
+              this.swirl = new Float32Array(N);
+              this.twW = new Float32Array(N);
+              this.twPh = new Float32Array(N);
+              this.rotJit = new Float32Array(N);
+
+              for (let i = 0; i < N; i++) {
+                this.dur[i] = rng.uniform(1.5, 2.8);
+                let app = this.t1[i] - 1.1;
+                if (rng.random() < 0.07 && this.kind[i] !== STEM) {
+                  app = Math.min(app, rng.uniform(0.2, 3.0));
+                }
+                this.appear[i] = app;
+                this.sx[i] = rng.uniform(30, VW - 30);
+                this.sy[i] = rng.uniform(30, VH - 30);
+                this.dAmp[i] = rng.uniform(6, 26);
+                this.dW1[i] = rng.uniform(0.25, 0.9);
+                this.dW2[i] = rng.uniform(0.25, 0.9);
+                this.dP1[i] = rng.uniform(0, 2 * Math.PI);
+                this.dP2[i] = rng.uniform(0, 2 * Math.PI);
+                this.swirl[i] = rng.uniform(-0.35, 0.35);
+                this.twW[i] = rng.uniform(1.2, 3.5);
+                this.twPh[i] = rng.uniform(0, 2 * Math.PI);
+                this.rotJit[i] = rng.uniform(-18, 18);
+              }
+
+              for (const idx of this.iStem) {
+                this.sx[idx] = HEAD_X + rng.normal(0, 150);
+                this.sy[idx] = VH - rng.uniform(10, 70);
+                this.rotJit[idx] = rng.uniform(-6, 6);
+              }
+
+              this.X = new Float32Array(N);
+              this.Y = new Float32Array(N);
+              this.Dp = new Float32Array(N);
+              this.Ang = new Float32Array(N);
+              this.Bump = new Float32Array(N);
+              this.PX = new Float32Array(N);
+              this.PY = new Float32Array(N);
+              this.depEff = new Float32Array(N);
+              this.lvl = new Float32Array(N);
+
+              // Fon ulduzları və orbital toz
+              this.nd = 130;
+              this.duOrbit = new Uint8Array(this.nd);
+              this.duX = new Float32Array(this.nd);
+              this.duY = new Float32Array(this.nd);
+              this.duVy = new Float32Array(this.nd);
+              this.duAmp = new Float32Array(this.nd);
+              this.duW = new Float32Array(this.nd);
+              this.duPh = new Float32Array(this.nd);
+              this.duOm = new Float32Array(this.nd);
+              this.duR = new Float32Array(this.nd);
+              this.duRad = new Int32Array(this.nd);
+              this.duAppear = new Float32Array(this.nd);
+              this.duCol = [];
+
+              const dustPal = [COLOR_SPARK, COLOR_INNER, COLOR_CENTER, COLOR_MIDDLE];
+              for (let i = 0; i < this.nd; i++) {
+                const orb = i >= this.nd / 2 ? 1 : 0;
+                this.duOrbit[i] = orb;
+                this.duX[i] = rng.uniform(0, VW);
+                this.duY[i] = rng.uniform(0, VH);
+                this.duVy[i] = rng.uniform(5, 16);
+                this.duAmp[i] = rng.uniform(6, 30);
+                this.duW[i] = rng.uniform(0.2, 0.7);
+                this.duPh[i] = rng.uniform(0, 2 * Math.PI);
+                this.duOm[i] = rng.uniform(0.05, 0.16) * rng.choice([-1, 1]);
+                this.duR[i] = rng.uniform(250, 390);
+                this.duRad[i] = rng.choice([1, 1, 2, 2, 3]);
+                this.duAppear[i] = orb ? rng.uniform(8, 20) : rng.uniform(0, 5);
+                const r = rng.random();
+                this.duCol.push(
+                  r < 0.35 ? dustPal[0] : r < 0.65 ? dustPal[1] : r < 0.85 ? dustPal[2] : dustPal[3]
+                );
+              }
+
+              this.rng = rng;
+              this.resetTime();
+            }
+
+            resetTime() {
+              this.sparkles = [];
+              this.sparkAcc = 0;
+            }
+
+            stemPoint(h, T, tau) {
+              const topY = HEAD_Y + 0.12 * Math.cos(tau) * UNIT;
+              const y = STEM_BASE_Y + (topY - STEM_BASE_Y) * h;
+              const x =
+                HEAD_X +
+                STEM_BOW * Math.sin(Math.PI * h) +
+                STEM_SWAY * h * h * Math.sin(0.7 * T + 1.2 * h);
+              return [x, y];
+            }
+
+            compute(T) {
+              const ov = smoothstep((T - OPEN_START) / TOTAL_OPEN);
+              const bloom = smoothstep((T - OPEN_START - 0.55) / (TOTAL_OPEN * 0.45 + 0.01));
+              const tau = TILT_CLOSED + (TILT_OPEN - TILT_CLOSED) * ov;
+              const ct = Math.cos(tau);
+              const st = Math.sin(tau);
+              const cx = HEAD_X + STEM_SWAY * Math.sin(0.7 * T + 1.2);
+              const cy = HEAD_Y;
+
+              this.Bump.fill(0);
+
+              // Gövdə
+              const waveStem = ((T * 0.22) % 1.5) - 0.25;
+              for (let j = 0; j < this.iStem.length; j++) {
+                const i = this.iStem[j];
+                const h = this.u[i];
+                const [sxp, syp] = this.stemPoint(h, T, tau);
+                const [x1, y1] = this.stemPoint(clamp(h - 0.01, 0, 1), T, tau);
+                const [x2, y2] = this.stemPoint(clamp(h + 0.01, 0, 1), T, tau);
+                this.X[i] = sxp + this.v[i] * (5.0 + (1.0 - h) * 3.5);
+                this.Y[i] = syp;
+                this.Dp[i] = -3.0;
+                this.Ang[i] = (Math.atan2(-(y2 - y1), x2 - x1) * 180) / Math.PI;
+                const d = (h - waveStem) / 0.07;
+                this.Bump[i] = 0.45 * Math.exp(-d * d) * ov;
+              }
+
+              // Yarpaqlar
+              for (let j = 0; j < this.iLeaf.length; j++) {
+                const i = this.iLeaf[j];
+                const lid = this.grp[i];
+                const [hb, side, ang0, L] = LEAVES[lid];
+                const lift = ang0 + 0.05 * Math.sin(0.9 * T + hb * 7.0);
+                const [bx, by] = this.stemPoint(hb, T, tau);
+                const u = this.u[i];
+                const v = this.v[i];
+                const omu = 1.0 - u;
+                let px = 2 * omu * u * (0.50 * L) + u * u * L;
+                let py = 2 * omu * u * (0.34 * L) + u * u * (0.16 * L);
+                let tx = 2 * omu * (0.50 * L) + 2 * u * (0.50 * L);
+                const ty = 2 * omu * (0.34 * L) + 2 * u * (-0.18 * L);
+                const nrm = Math.hypot(tx, ty);
+                const wl = 0.23 * L * Math.pow(Math.sin(Math.PI * clamp(u, 1e-4, 1.0)), 0.82) * 0.78;
+                px = (px + (-ty / nrm) * v * wl) * side;
+                py = py + (tx / nrm) * v * wl;
+                tx = tx * side;
+                const rot = side * lift;
+                const cr = Math.cos(rot);
+                const sr = Math.sin(rot);
+                this.X[i] = bx + (px * cr - py * sr) * UNIT;
+                this.Y[i] = by - (px * sr + py * cr) * UNIT;
+                this.Dp[i] = -2.2;
+                this.Ang[i] = (Math.atan2(tx * sr + ty * cr, tx * cr - ty * sr) * 180) / Math.PI;
+                const waveLeaf = ((T * 0.30 + hb * 0.5) % 1.7) - 0.3;
+                const d = (u - waveLeaf) / 0.12;
+                this.Bump[i] = 0.6 * Math.exp(-d * d) * ov;
+              }
+
+              // Ləçəklər
+              const nGroups = this.glLayer.length;
+              const a0g = new Float32Array(nGroups);
+              const cg = new Float32Array(nGroups);
+              const lg = new Float32Array(nGroups);
+              const phig = new Float32Array(nGroups);
+              const r0g = new Float32Array(nGroups);
+
+              for (let g = 0; g < nGroups; g++) {
+                const lay = this.glLayer[g];
+                const openI = smoothstep((T - OPEN_START - LAYER_DELAY[lay]) / OPEN_DUR);
+                a0g[g] =
+                  LAYER_A0_CLOSED[lay] * (1 - openI) +
+                  LAYER_A0_OPEN[lay] * openI +
+                  0.03 * ov * Math.sin(1.1 * T + this.glPh[g]);
+                cg[g] = LAYER_CURL_CLOSED[lay] * (1 - openI) + LAYER_CURL_OPEN[lay] * openI;
+                lg[g] = LAYER_LEN[lay] * (1 + 0.05 * openI);
+                phig[g] = this.glPhi[g] + 0.02 * ov * Math.sin(0.7 * T + 1.7 * this.glPh[g]);
+                r0g[g] = LAYER_R0_CLOSED[lay] * (1 - openI) + LAYER_R0[lay] * openI;
+              }
+
+              const waveGate = smoothstep((T - OPEN_START - 2.0) / 4.0);
+              for (let j = 0; j < this.iPetal.length; j++) {
+                const i = this.iPetal[j];
+                const g = this.grp[i];
+                const lay = this.glLayer[g];
+                const u = this.u[i];
+                const v = this.v[i];
+                const openI = smoothstep((T - OPEN_START - LAYER_DELAY[lay]) / OPEN_DUR);
+                const [sx0, sy0, dep] = petalEval(
+                  u, v, a0g[g], cg[g], lg[g], LAYER_W[lay], r0g[g], LAYER_Z0[lay],
+                  phig[g], openI, this.glPh[g], T, ov, ct, st, cx, cy
+                );
+                const du = u > 0.95 ? -0.04 : 0.04;
+                const [sx1, sy1] = petalEval(
+                  u + du, v, a0g[g], cg[g], lg[g], LAYER_W[lay], r0g[g], LAYER_Z0[lay],
+                  phig[g], openI, this.glPh[g], T, ov, ct, st, cx, cy
+                );
+                const sgn = du > 0 ? 1 : -1;
+                this.X[i] = sx0;
+                this.Y[i] = sy0;
+                this.Dp[i] = dep;
+                this.Ang[i] = (Math.atan2(-(sy1 - sy0) * sgn, (sx1 - sx0) * sgn) * 180) / Math.PI;
+                const wp = ((T * 0.33 + this.glWo[g]) % 1.0) - 0.4;
+                const d = (u - wp) / 0.10;
+                this.Bump[i] = Math.exp(-d * d) * 2.0 * waveGate;
+              }
+
+              // Mərkəz (Qızılı)
+              const gCore = this.coreGroup;
+              const a0c = a0g[gCore];
+              const ccRaw = cg[gCore];
+              const lc = lg[gCore];
+              const cc = Math.abs(ccRaw) < 1e-3 ? 1e-3 : ccRaw;
+              const aTip = a0c + cc * 0.92;
+              const s4 = (lc / cc) * (Math.cos(a0c) - Math.cos(aTip));
+              const z4 = (lc / cc) * (Math.sin(aTip) - Math.sin(a0c));
+              const rcen = 0.85 * (s4 + r0g[gCore]) + 0.02;
+
+              for (let j = 0; j < this.iCenter.length; j++) {
+                const i = this.iCenter[j];
+                const kk = this.u[i];
+                const rf = Math.sqrt((kk + 0.5) / this.nCenter);
+                const r = rcen * rf;
+                const zz = z4 + 0.05 * (1 - rf * rf);
+                const th = kk * GOLDEN + 0.10 * T;
+                const proj = (ang) => {
+                  const xw = r * Math.cos(ang);
+                  const yw = r * Math.sin(ang);
+                  return [cx + xw * UNIT, cy - (zz * ct - yw * st) * UNIT, yw * ct + zz * st];
+                };
+                const [ax, ay, ad] = proj(th);
+                const [bx, by] = proj(th + 0.15);
+                this.X[i] = ax;
+                this.Y[i] = ay;
+                this.Dp[i] = ad + 0.02;
+                this.Ang[i] = (Math.atan2(-(by - ay), bx - ax) * 180) / Math.PI;
+              }
+
+              // Hissəciklərin uçuşu və işıq səviyyələri
+              const cfac = 0.25 + 0.75 * smoothstep((T - OPEN_START) / 6.0);
+              for (let i = 0; i < this.N; i++) {
+                const e = smootherstep((T - this.t1[i]) / this.dur[i]);
+                const waitX = this.sx[i] + this.dAmp[i] * Math.sin(this.dW1[i] * T + this.dP1[i]);
+                const waitY = this.sy[i] + this.dAmp[i] * Math.cos(this.dW2[i] * T + this.dP2[i]);
+                const chx = waitX - this.X[i];
+                const chy = waitY - this.Y[i];
+                const sw = this.swirl[i] * Math.sin(Math.PI * e);
+                this.PX[i] = waitX - chx * e - chy * sw;
+                this.PY[i] = waitY - chy * e + chx * sw;
+                this.depEff[i] = this.Dp[i] + 3.0 * Math.sin(Math.PI * e);
+
+                const fade = clamp((T - this.appear[i]) / 0.9, 0.0, 1.0);
+                let lvl =
+                  this.lvl0[i] +
+                  0.50 * Math.sin(this.twW[i] * T + this.twPh[i]) +
+                  0.5 * bloom +
+                  0.30 * bloom * Math.sin(0.9 * T) +
+                  1.8 * Math.sin(Math.PI * e) +
+                  2.4 * this.Bump[i];
+                lvl *= fade;
+
+                if (this.kind[i] === CENTER) lvl *= cfac;
+                this.lvl[i] = lvl;
+              }
+
+              return { ov, bloom };
+            }
+
+            drawDust(sceneCtx, T, ov) {
+              for (let i = 0; i < this.nd; i++) {
+                const vis = clamp((T - this.duAppear[i]) / 2.0, 0, 1);
+                if (vis <= 0.02) continue;
+
+                let x, y;
+                if (this.duOrbit[i] === 0) {
+                  x = this.duX[i] + this.duAmp[i] * Math.sin(this.duW[i] * T + this.duPh[i]);
+                  y = (((this.duY[i] - this.duVy[i] * T) % VH) + VH) % VH;
+                } else {
+                  const th = this.duPh[i] + this.duOm[i] * T;
+                  x = HEAD_X + this.duR[i] * Math.cos(th);
+                  y = HEAD_Y + 40 + 0.75 * this.duR[i] * Math.sin(th) + 12 * Math.sin(0.8 * T + this.duPh[i]);
+                }
+
+                const tw = 0.5 + 0.5 * Math.sin(this.duW[i] * T + this.duPh[i]);
+                const k = (0.4 + 0.6 * ov) * tw * vis;
+                const [r, g, b] = this.duCol[i];
+                const cr = Math.round(r * k);
+                const cg = Math.round(g * k);
+                const cb = Math.round(b * k);
+                if (cr + cg + cb <= 25) continue;
+
+                sceneCtx.fillStyle = `rgb(${cr},${cg},${cb})`;
+                sceneCtx.beginPath();
+                sceneCtx.arc(x, y, this.duRad[i], 0, Math.PI * 2);
+                sceneCtx.fill();
+              }
+            }
+
+            updateSparkles(dt, ov) {
+              if (dt <= 0) return;
+              this.sparkAcc += dt * (0.8 + 6.0 * ov);
+              while (this.sparkAcc >= 1.0) {
+                this.sparkAcc -= 1.0;
+                for (let attempt = 0; attempt < 6; attempt++) {
+                  const j = this.iPetal[this.rng.randrange(this.iPetal.length)];
+                  if (this.lvl[j] > 3.0) {
+                    this.sparkles.push([
+                      this.PX[j],
+                      this.PY[j],
+                      0.0,
+                      this.rng.uniform(0.7, 1.4),
+                      this.rng.uniform(4, 9)
+                    ]);
+                    break;
+                  }
+                }
+              }
+              for (let i = this.sparkles.length - 1; i >= 0; i--) {
+                this.sparkles[i][2] += dt;
+                if (this.sparkles[i][2] >= this.sparkles[i][3]) {
+                  this.sparkles.splice(i, 1);
+                }
+              }
+            }
+
+            drawSparkles(sceneCtx) {
+              for (let i = 0; i < this.sparkles.length; i++) {
+                const [x, y, age, life, size] = this.sparkles[i];
+                const s = Math.sin((Math.PI * age) / life);
+                const r = Math.round(COLOR_SPARK[0] * s);
+                const g = Math.round(COLOR_SPARK[1] * s);
+                const b = Math.round(COLOR_SPARK[2] * s);
+                const ln = size * (0.35 + s);
+                const d = ln * 0.55;
+
+                sceneCtx.strokeStyle = `rgb(${r},${g},${b})`;
+                sceneCtx.lineWidth = 1.2;
+                sceneCtx.beginPath();
+                sceneCtx.moveTo(x - ln, y);
+                sceneCtx.lineTo(x + ln, y);
+                sceneCtx.moveTo(x, y - ln);
+                sceneCtx.lineTo(x, y + ln);
+                sceneCtx.stroke();
+
+                sceneCtx.strokeStyle = `rgb(${r >> 1},${g >> 1},${b >> 1})`;
+                sceneCtx.beginPath();
+                sceneCtx.moveTo(x - d, y - d);
+                sceneCtx.lineTo(x + d, y + d);
+                sceneCtx.moveTo(x - d, y + d);
+                sceneCtx.lineTo(x + d, y - d);
+                sceneCtx.stroke();
+              }
+            }
+          }
+
+          // ============================================================
+          // 5. PROQRESSİV BLOOM (pygame.transform.smoothscale ekvivalenti)
+          // ============================================================
+          const SCENE_SCALE = 1.5;
+          const sceneCanvas = document.createElement("canvas");
+          sceneCanvas.width = Math.round(VW * SCENE_SCALE);
+          sceneCanvas.height = Math.round(VH * SCENE_SCALE);
+          const sceneCtx = sceneCanvas.getContext("2d", { alpha: false });
+
+          function makeBuf(w, h) {
+            const c = document.createElement("canvas");
+            c.width = w;
+            c.height = h;
+            return { c, ctx: c.getContext("2d") };
+          }
+
+          const gHalf = makeBuf(500, 400);
+          const gSmall = makeBuf(200, 160);
+          const gMid = makeBuf(100, 80);
+          const gTiny = makeBuf(62, 50);
+
+          const world = new RoseWorld();
+
+          function applyGlow(strength) {
+            if (strength <= 0.02) return;
+
+            gHalf.ctx.clearRect(0, 0, 500, 400);
+            gHalf.ctx.drawImage(sceneCanvas, 0, 0, 500, 400);
+
+            gSmall.ctx.clearRect(0, 0, 200, 160);
+            gSmall.ctx.drawImage(gHalf.c, 0, 0, 200, 160);
+
+            gMid.ctx.clearRect(0, 0, 100, 80);
+            gMid.ctx.drawImage(gSmall.c, 0, 0, 100, 80);
+
+            gTiny.ctx.clearRect(0, 0, 62, 50);
+            gTiny.ctx.drawImage(gMid.c, 0, 0, 62, 50);
+
+            sceneCtx.save();
+            sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
+            sceneCtx.globalCompositeOperation = "lighter";
+            sceneCtx.imageSmoothingEnabled = true;
+
+            sceneCtx.globalAlpha = Math.min(1, 0.42 * strength);
+            sceneCtx.drawImage(gSmall.c, 0, 0, sceneCanvas.width, sceneCanvas.height);
+
+            sceneCtx.globalAlpha = Math.min(1, 0.62 * strength);
+            sceneCtx.drawImage(gTiny.c, 0, 0, sceneCanvas.width, sceneCanvas.height);
+            sceneCtx.restore();
+          }
+
+          function renderFrame(T, dt) {
+            sceneCtx.setTransform(SCENE_SCALE, 0, 0, SCENE_SCALE, 0, 0);
+            sceneCtx.fillStyle = "#000000";
+            sceneCtx.fillRect(0, 0, VW, VH);
+
+            const { ov, bloom } = world.compute(T);
+            world.drawDust(sceneCtx, T, ov);
+
+            const vis = [];
+            for (let i = 0; i < world.N; i++) {
+              if (world.lvl[i] >= 0.9) vis.push(i);
+            }
+            vis.sort((a, b) => world.depEff[a] - world.depEff[b]);
+
+            const invSS = 1.0 / SPRITE_SS;
+            for (let idx = 0; idx < vis.length; idx++) {
+              const i = vis[idx];
+              const lv = Math.min(NLV - 1, Math.max(0, Math.floor(world.lvl[i])));
+              let ab;
+              if (world.single[i]) {
+                ab = ANG_ZERO;
+              } else {
+                const shifted = world.Ang[i] + world.rotJit[i] + 90.0;
+                const raw = (((shifted % 180.0) + 180.0) % 180.0) - 90.0;
+                ab = Math.min(NA - 1, Math.max(0, Math.round(raw / ANG_STEP) + ANG_ZERO));
+              }
+              const spr = getSprite(world.tok[i], world.size[i], world.pal[i], lv, ab);
+              const dw = spr.width * invSS;
+              const dh = spr.height * invSS;
+              sceneCtx.drawImage(spr, world.PX[i] - dw * 0.5, world.PY[i] - dh * 0.5, dw, dh);
+            }
+
+            world.updateSparkles(dt, ov);
+            world.drawSparkles(sceneCtx);
+
+            applyGlow(GLOW * (0.55 + 0.45 * ov) * (0.85 + 0.15 * bloom));
+
+            // Yekun yazı
+            const textAlpha = smoothstep((T - T_TEXT) / 2.2);
+            if (textAlpha > 0.003) {
+              sceneCtx.save();
+              sceneCtx.setTransform(SCENE_SCALE, 0, 0, SCENE_SCALE, 0, 0);
+              sceneCtx.globalAlpha = textAlpha;
+              sceneCtx.font = "italic 23px Georgia, Palatino, Garamond, 'Times New Roman', serif";
+              sceneCtx.fillStyle = TEXT_COLOR;
+              sceneCtx.textAlign = "center";
+              sceneCtx.textBaseline = "top";
+              sceneCtx.fillText(FINAL_MESSAGE, VW * 0.5, 750);
+              sceneCtx.restore();
+            }
+
+            // Dövrün sonunda yumşaq qaralma
+            if (T > LOOP_TOTAL - 2.2) {
+              const fadeOut = smoothstep((T - (LOOP_TOTAL - 2.2)) / 2.2);
+              sceneCtx.save();
+              sceneCtx.setTransform(SCENE_SCALE, 0, 0, SCENE_SCALE, 0, 0);
+              sceneCtx.fillStyle = `rgba(0,0,0,${fadeOut})`;
+              sceneCtx.fillRect(0, 0, VW, VH);
+              sceneCtx.restore();
+            }
+
+            // Ekrana tam uyğunlaşdırılmış təqdimat
+            const ww = canvas.width;
+            const wh = canvas.height;
+            ctx.fillStyle = "#000000";
+            ctx.fillRect(0, 0, ww, wh);
+
+            const k = Math.min(ww / VW, wh / VH);
+            const tw = Math.max(1, Math.round(VW * k));
+            const th = Math.max(1, Math.round(VH * k));
+            ctx.imageSmoothingEnabled = true;
+            ctx.drawImage(
+              sceneCanvas,
+              Math.floor((ww - tw) / 2),
+              Math.floor((wh - th) / 2),
+              tw,
+              th
+            );
+          }
+
+          // ============================================================
+          // 6. ÖLÇÜLƏNDİRMƏ, İDARƏETMƏ VƏ ANİMASİYA DÖVRÜ
+          // ============================================================
+          let T = 0.0;
+          let paused = false;
+          let lastTime = performance.now();
+
+          function resize() {
+            const w = window.innerWidth || document.documentElement.clientWidth || 800;
+            const h = window.innerHeight || document.documentElement.clientHeight || 600;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = Math.max(1, Math.floor(w * dpr));
+            canvas.height = Math.max(1, Math.floor(h * dpr));
+          }
+
+          window.addEventListener("resize", resize);
+          if (typeof ResizeObserver !== "undefined") {
+            new ResizeObserver(resize).observe(document.body);
+          }
+
+          window.addEventListener("keydown", (e) => {
+            if (e.code === "Space") {
+              T = 0.0;
+              world.resetTime();
+            } else if (e.key === "r" || e.key === "R") {
+              world.build(Math.floor(Math.random() * 100000));
+              T = 0.0;
+            } else if (e.key === "p" || e.key === "P") {
+              paused = !paused;
+            }
+          });
+
+          canvas.addEventListener("click", () => {
+            T = 0.0;
+            world.resetTime();
+          });
+
+          function loop(now) {
+            const dt = Math.min((now - lastTime) / 1000.0, 0.05);
+            lastTime = now;
+
+            if (!paused) {
+              T += dt * SPEED;
+              if (T >= LOOP_TOTAL) {
+                T = 0.0;
+                world.resetTime();
+              }
+            }
+
+            renderFrame(T, paused ? 0 : dt * SPEED);
+            requestAnimationFrame(loop);
+          }
+
+          resize();
+          lastTime = performance.now();
+          requestAnimationFrame(loop);
+        } catch (err) {
+          console.error(err);
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", startRose);
+      } else {
+        startRose();
+      }
+    })();
+  </script>
+</body>
+</html>
